@@ -1,4 +1,4 @@
-package com.example.ucp2.viewmodel
+package com.example.ucp2
 
 import android.app.Application
 import androidx.compose.runtime.getValue
