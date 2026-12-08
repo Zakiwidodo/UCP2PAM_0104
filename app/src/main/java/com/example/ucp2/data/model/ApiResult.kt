@@ -2,7 +2,11 @@ package com.example.ucp2.data.model
 
 import org.json.JSONObject
 import retrofit2.Response
+import android.util.Log
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 sealed class ApiResult<out T> {
     data class Success<T>(val data: T) : ApiResult<T>()
@@ -33,7 +37,14 @@ suspend fun <T> safeCall(call: suspend () -> Response<T>): ApiResult<T> {
             ApiResult.Error(msg, res.code())
         }
     } catch (e: IOException) {
-        ApiResult.Error("Tidak dapat terhubung ke server")
+        Log.e("safeCall", "Network error: ${e::class.java.name}: ${e.message}", e)
+        val detail = when (e) {
+            is SocketTimeoutException -> "Koneksi timeout"
+            is ConnectException -> "Server menolak koneksi (cek IP/port & firewall)"
+            is UnknownHostException -> "Alamat server tidak ditemukan"
+            else -> e.message ?: e::class.java.simpleName
+        }
+        ApiResult.Error("Tidak dapat terhubung ke server: $detail")
     } catch (e: Exception) {
         ApiResult.Error(e.message ?: "Terjadi kesalahan")
     }
